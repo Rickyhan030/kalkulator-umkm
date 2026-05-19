@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator HPP & Harga Jual UMKM</title>
+  <meta name="theme-color" content="#16a34a">
+  <meta name="description" content="Aplikasi ringan untuk menghitung HPP bahan, gramasi, pcs, margin dan harga jual UMKM.">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+    body{background:#f0fdf4;color:#102217;min-height:100vh;padding:14px}
+    .app{max-width:1280px;margin:auto}
+    .hero{background:#16a34a;color:white;border-radius:22px;padding:20px;box-shadow:0 8px 20px rgba(22,163,74,.18);margin-bottom:16px}
+    .hero h1{font-size:30px;margin-bottom:8px}.hero p{opacity:.95;font-size:15px;line-height:1.6}
+    .grid{display:grid;grid-template-columns:1.35fr .65fr;gap:16px}.card{background:white;border-radius:20px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.06);border:1px solid #dcfce7}
+    label{font-weight:700;font-size:13px;color:#14532d;display:block;margin-bottom:7px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+    input,select{width:100%;padding:12px;border:1px solid #bbf7d0;border-radius:14px;font-size:14px;outline:none;background:#fafffb}input:focus,select:focus{border-color:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.12)}
+    button{border:0;border-radius:16px;padding:14px 16px;font-weight:800;cursor:pointer;font-size:14px}.btn{background:#16a34a;color:white}.btn2{background:#dcfce7;color:#14532d}.btnDanger{background:#fee2e2;color:#991b1b;padding:9px 12px;border-radius:12px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}table{width:100%;border-collapse:collapse;margin-top:16px;overflow:hidden;border-radius:16px}th,td{padding:10px;text-align:left;border-bottom:1px solid #e5e7eb;font-size:13px;vertical-align:top}th{background:#f0fdf4;color:#14532d}td input,td select{min-width:95px}.namaBahan{min-width:150px}.biayaPakai{font-weight:800;color:#14532d;white-space:nowrap;padding-top:12px;display:block}
+    .summary{display:grid;gap:14px}.box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:18px;padding:17px}.box small{display:block;color:#166534;font-weight:700;margin-bottom:6px}.box h2{font-size:26px;color:#14532d}.price{background:#16a34a;color:white}.price small,.price h2{color:white}.muted{font-size:13px;color:#64748b;margin-top:8px;line-height:1.5}.badge{display:inline-block;background:#dcfce7;color:#14532d;padding:7px 10px;border-radius:999px;font-weight:700;font-size:12px;margin-bottom:12px}.formula{background:#f8fafc;border-left:5px solid #22c55e;padding:12px;border-radius:14px;margin-top:12px;color:#334155;font-size:13px;line-height:1.6}
+    @media(max-width:950px){.grid,.row{grid-template-columns:1fr}.hero h1{font-size:23px}body{padding:10px}.card{padding:14px}table{display:block;overflow-x:auto;white-space:nowrap}button{width:100%}.actions{display:grid;grid-template-columns:1fr 1fr}.summary{position:sticky;bottom:0;z-index:10}.summary .box{padding:12px}.summary .box h2{font-size:20px}}
+    @media(max-width:520px){.actions{grid-template-columns:1fr}.hero p,.muted,.formula{font-size:12px}th,td{font-size:12px;padding:8px}input,select{font-size:13px;padding:10px}.box h2{font-size:21px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <span class="badge">UMKM Food Cost Calculator</span>
+      <h1>Kalkulator HPP Bahan, Gramasi, Pcs & Harga Jual</h1>
+      <p>Masukkan harga beli bahan, jumlah beli, dan jumlah yang dipakai. Bisa untuk bahan gram/ml seperti ayam dan tepung, atau item bijian seperti cup, sedotan, mika, stiker, plastik, dan label.</p>
+    </section>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Data Produksi</h2><br>
+        <div class="row">
+          <div><label>Nama Produk</label><input id="produk" placeholder="Contoh: Dimsum Ayam / Es Teh / Pisang Coklat"></div>
+          <div><label>Jumlah Jadi / Produksi</label><input id="jumlahJadi" type="number" value="50" min="1" oninput="resetManual();hitung()"></div>
+        </div>
+        <div class="row">
+          <div><label>Margin Keuntungan (%)</label><input id="margin" type="number" value="35" min="0" oninput="resetManual();hitung()"></div>
+          <div><label>Biaya Tambahan / Overhead</label><input id="overhead" type="number" value="0" min="0" placeholder="Gas, listrik, ongkir bahan, dll" oninput="resetManual();hitung()"></div>
+        </div>
+
+        <h2 style="margin-top:16px">Daftar Bahan & Item</h2>
+        <div class="formula">
+          Rumus:<br>
+          <b>Harga per satuan = Harga beli ÷ Jumlah beli</b><br>
+          <b>Biaya terpakai = Harga per satuan × Jumlah dipakai</b><br><br>
+          Contoh gram: Ayam 500 gr harga Rp30.000, dipakai 250 gr = Rp15.000.<br>
+          Contoh pcs: Cup isi 50 pcs harga Rp25.000, dipakai 1 pcs = Rp500.
+        </div>
+        <table id="tabelBahan">
+          <thead>
+            <tr>
+              <th>Nama Bahan / Item</th>
+              <th>Satuan</th>
+              <th>Jumlah Beli</th>
+              <th>Harga Beli</th>
+              <th>Jumlah Dipakai</th>
+              <th>Biaya Terpakai</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="actions">
+          <button class="btn2" onclick="tambahBahan()">+ Tambah Bahan</button>
+          <button class="btn2" onclick="tambahBahan('Cup','pcs','50','25000','1')">+ Tambah Cup</button>
+          <button class="btn2" onclick="tambahBahan('Sedotan','pcs','100','10000','1')">+ Tambah Sedotan</button>
+          <button class="btn" onclick="resetManual();hitung()">Hitung HPP</button>
+          <button class="btn2" onclick="simpan()">Simpan Data</button>
+          <button class="btn2" onclick="loadData()">Buka Data</button>
+          <button class="btn" onclick="exportExcel()">Export ke Excel</button>
+        </div>
+        <p class="muted">Gunakan satuan gram untuk bahan makanan, ml untuk cairan, dan pcs/biji untuk cup, sedotan, mika, label, stiker, plastik, atau kemasan satuan.</p>
+      </div>
+
+      <div class="card summary">
+        <h2>Hasil Perhitungan</h2>
+        <div class="box"><small>Total Biaya Bahan Terpakai</small><h2 id="totalBahan">Rp0</h2></div>
+        <div class="box"><small>Total Modal Produksi</small><h2 id="totalModal">Rp0</h2></div>
+        <div class="box"><small>HPP per Produk</small><h2 id="hpp">Rp0</h2></div>
+        <div class="box"><small>Keuntungan per Produk</small><h2 id="untung">Rp0</h2></div>
+        <div class="box price">
+          <small>Harga Jual</small>
+          <input id="hargaJualInput" type="number" value="0" oninput="updateHargaManual()" style="margin-top:10px;background:white;color:#14532d;font-size:24px;font-weight:800;border:none;border-radius:16px;padding:14px;width:100%;">
+        </div>
+        <p class="muted" id="catatan">Silakan isi data produksi lalu klik Hitung HPP.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tbody = document.querySelector('#tabelBahan tbody');
+    const rupiah = angka => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(angka || 0);
+
+    function resetManual(){
+      const input = document.getElementById('hargaJualInput');
+      if(input) delete input.dataset.manual;
+    }
+
+    function tambahBahan(nama='', satuan='gram', jumlahBeli='', hargaBeli='', jumlahPakai=''){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input class="namaBahan" placeholder="Contoh: Ayam / Cup" value="${nama}" oninput="hitung()"></td>
+        <td>
+          <select class="satuanBahan" onchange="hitung()">
+            <option value="gram" ${satuan === 'gram' ? 'selected' : ''}>gram</option>
+            <option value="ml" ${satuan === 'ml' ? 'selected' : ''}>ml</option>
+            <option value="pcs" ${satuan === 'pcs' ? 'selected' : ''}>pcs/biji</option>
+          </select>
+        </td>
+        <td><input class="jumlahBeli" type="number" placeholder="500 / 100" value="${jumlahBeli}" min="0" oninput="resetManual();hitung()"></td>
+        <td><input class="hargaBeli" type="number" placeholder="30000" value="${hargaBeli}" min="0" oninput="resetManual();hitung()"></td>
+        <td><input class="jumlahPakai" type="number" placeholder="250 / 1" value="${jumlahPakai}" min="0" oninput="resetManual();hitung()"></td>
+        <td><span class="biayaPakai">Rp0</span></td>
+        <td><button class="btnDanger" onclick="this.closest('tr').remove();resetManual();hitung();">Hapus</button></td>`;
+      tbody.appendChild(tr);
+      hitung();
+    }
+
+    function ambilDataBahan(){
+      const bahan = [];
+      let totalBahan = 0;
+      document.querySelectorAll('#tabelBahan tbody tr').forEach(row => {
+        const nama = row.querySelector('.namaBahan').value || '-';
+        const satuan = row.querySelector('.satuanBahan').value || 'gram';
+        const jumlahBeli = Number(row.querySelector('.jumlahBeli').value) || 0;
+        const hargaBeli = Number(row.querySelector('.hargaBeli').value) || 0;
+        const jumlahPakai = Number(row.querySelector('.jumlahPakai').value) || 0;
+        const hargaPerSatuan = jumlahBeli > 0 ? hargaBeli / jumlahBeli : 0;
+        const biayaPakai = hargaPerSatuan * jumlahPakai;
+        totalBahan += biayaPakai;
+        row.querySelector('.biayaPakai').innerText = rupiah(biayaPakai);
+        bahan.push({nama,satuan,jumlahBeli,hargaBeli,jumlahPakai,hargaPerSatuan,biayaPakai});
+      });
+      return {bahan,totalBahan};
+    }
+
+    function hitung(){
+      const {totalBahan} = ambilDataBahan();
+      const overhead = Number(document.getElementById('overhead').value) || 0;
+      const jumlahJadi = Number(document.getElementById('jumlahJadi').value) || 1;
+      const margin = Number(document.getElementById('margin').value) || 0;
+
+      const totalModal = totalBahan + overhead;
+      const hpp = totalModal / jumlahJadi;
+      const untung = hpp * (margin / 100);
+      const hargaJual = hpp + untung;
+      const hargaBulat = Math.ceil(hargaJual / 500) * 500;
+
+      document.getElementById('totalBahan').innerText = rupiah(totalBahan);
+      document.getElementById('totalModal').innerText = rupiah(totalModal);
+      document.getElementById('hpp').innerText = rupiah(hpp);
+      document.getElementById('untung').innerText = rupiah(untung);
+
+      const hargaInput = document.getElementById('hargaJualInput');
+      if(!hargaInput.dataset.manual){ hargaInput.value = Math.round(hargaBulat); }
+      document.getElementById('catatan').innerText = `Dengan margin ${margin}%, harga jual dibulatkan ke atas ke kelipatan Rp500 agar lebih mudah saat transaksi.`;
+    }
+
+    function updateHargaManual(){
+      const hargaManual = Number(document.getElementById('hargaJualInput').value) || 0;
+      const {totalBahan} = ambilDataBahan();
+      const overhead = Number(document.getElementById('overhead').value) || 0;
+      const jumlahJadi = Number(document.getElementById('jumlahJadi').value) || 1;
+      const totalModal = totalBahan + overhead;
+      const hpp = totalModal / jumlahJadi;
+      const untung = hargaManual - hpp;
+      const marginReal = hpp > 0 ? (untung / hpp) * 100 : 0;
+
+      document.getElementById('totalBahan').innerText = rupiah(totalBahan);
+      document.getElementById('totalModal').innerText = rupiah(totalModal);
+      document.getElementById('hpp').innerText = rupiah(hpp);
+      document.getElementById('untung').innerText = rupiah(untung);
+      document.getElementById('margin').value = marginReal.toFixed(1);
+      document.getElementById('hargaJualInput').dataset.manual = 'true';
+      document.getElementById('catatan').innerText = `Harga jual diubah manual menjadi ${rupiah(hargaManual)} dengan margin keuntungan sekitar ${marginReal.toFixed(1)}%.`;
+    }
+
+    function simpan(){
+      const {bahan} = ambilDataBahan();
+      const data = {
+        produk: document.getElementById('produk').value,
+        jumlahJadi: document.getElementById('jumlahJadi').value,
+        margin: document.getElementById('margin').value,
+        overhead: document.getElementById('overhead').value,
+        hargaJual: document.getElementById('hargaJualInput').value,
+        bahan
+      };
+      localStorage.setItem('dataHPPUMKM', JSON.stringify(data));
+      alert('Data berhasil disimpan di browser ini.');
+    }
+
+    function loadData(){
+      const data = JSON.parse(localStorage.getItem('dataHPPUMKM') || 'null');
+      if(!data){ alert('Belum ada data tersimpan.'); return; }
+      document.getElementById('produk').value = data.produk || '';
+      document.getElementById('jumlahJadi').value = data.jumlahJadi || 1;
+      document.getElementById('margin').value = data.margin || 30;
+      document.getElementById('overhead').value = data.overhead || 0;
+      tbody.innerHTML = '';
+      (data.bahan || []).forEach(b => tambahBahan(b.nama,b.satuan || 'gram',b.jumlahBeli,b.hargaBeli,b.jumlahPakai));
+      hitung();
+      if(data.hargaJual){
+        document.getElementById('hargaJualInput').value = data.hargaJual;
+        updateHargaManual();
+      }
+    }
+
+    function exportExcel(){
+      const produk = document.getElementById('produk').value || 'Produk UMKM';
+      const jumlahJadi = Number(document.getElementById('jumlahJadi').value) || 1;
+      const margin = Number(document.getElementById('margin').value) || 0;
+      const overhead = Number(document.getElementById('overhead').value) || 0;
+      const hargaJualManual = Number(document.getElementById('hargaJualInput').value) || 0;
+      const {bahan,totalBahan} = ambilDataBahan();
+
+      let rows = '';
+      bahan.forEach((b,index) => {
+        rows += `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${b.nama}</td>
+            <td>${b.satuan}</td>
+            <td>${b.jumlahBeli}</td>
+            <td>${b.hargaBeli}</td>
+            <td>${b.hargaPerSatuan}</td>
+            <td>${b.jumlahPakai}</td>
+            <td>${b.biayaPakai}</td>
+          </tr>`;
+      });
+
+      const totalModal = totalBahan + overhead;
+      const hpp = totalModal / jumlahJadi;
+      const untung = hargaJualManual - hpp;
+      const tanggal = new Date().toLocaleDateString('id-ID');
+
+      const htmlExcel = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <table border="1">
+            <tr><th colspan="8" style="font-size:18px;background:#16a34a;color:white;">Laporan HPP & Harga Jual</th></tr>
+            <tr><td colspan="2">Tanggal</td><td colspan="6">${tanggal}</td></tr>
+            <tr><td colspan="2">Nama Produk</td><td colspan="6">${produk}</td></tr>
+            <tr><td colspan="2">Jumlah Jadi</td><td colspan="6">${jumlahJadi}</td></tr>
+            <tr><td colspan="2">Margin</td><td colspan="6">${margin}%</td></tr>
+            <tr></tr>
+            <tr style="background:#dcfce7;font-weight:bold;">
+              <th>No</th><th>Nama Bahan / Item</th><th>Satuan</th><th>Jumlah Beli</th><th>Harga Beli</th><th>Harga per Satuan</th><th>Jumlah Dipakai</th><th>Biaya Terpakai</th>
+            </tr>
+            ${rows}
+            <tr></tr>
+            <tr><td colspan="7"><b>Total Biaya Bahan Terpakai</b></td><td><b>${totalBahan}</b></td></tr>
+            <tr><td colspan="7"><b>Biaya Tambahan / Overhead</b></td><td><b>${overhead}</b></td></tr>
+            <tr><td colspan="7"><b>Total Modal Produksi</b></td><td><b>${totalModal}</b></td></tr>
+            <tr><td colspan="7"><b>HPP per Produk</b></td><td><b>${hpp}</b></td></tr>
+            <tr><td colspan="7"><b>Keuntungan per Produk</b></td><td><b>${untung}</b></td></tr>
+            <tr style="background:#16a34a;color:white;"><td colspan="7"><b>Harga Jual</b></td><td><b>${hargaJualManual}</b></td></tr>
+          </table>
+        <script>
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+        </html>`;
+
+      const blob = new Blob([htmlExcel], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const namaFile = `HPP-${produk.replace(/[^a-z0-9]/gi, '-')}.xls`;
+      a.href = url;
+      a.download = namaFile;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    tambahBahan('Ayam','gram','500','30000','250');
+    tambahBahan('Tepung','gram','1000','12000','150');
+    tambahBahan('Bumbu','gram','100','10000','20');
+    tambahBahan('Cup','pcs','50','25000','1');
+    tambahBahan('Sedotan','pcs','100','10000','1');
+    hitung();
+  </script>
+</body>
+</html>
